@@ -18,8 +18,12 @@
  */
 package io.github.nscuro.versatile.version;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import io.github.nscuro.versatile.spi.InvalidVersionException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class DebianVersionTest extends AbstractVersionTest {
 
@@ -38,5 +42,11 @@ class DebianVersionTest extends AbstractVersionTest {
             })
     void testCompareTo(final String versionA, final ComparisonExpectation expectation, final String versionB) {
         expectation.evaluate(new DebianVersion(versionA), new DebianVersion(versionB));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1.0/foo", "1.0,2.0"})
+    void testParseInvalid(final String versionStr) {
+        assertThatThrownBy(() -> new DebianVersion(versionStr)).isInstanceOf(InvalidVersionException.class);
     }
 }
