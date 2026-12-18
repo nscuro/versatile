@@ -46,7 +46,7 @@ public class DebianVersion extends Version {
     }
 
     private static final Pattern VERSION_PATTERN = Pattern.compile("""
-            ^((?<epoch>\\d+):)?(?<upstreamVersion>[A-Za-z0-9.+-:~]+?)(-(?<debianRevision>[A-Za-z0-9+.~]+))?$\
+            ^((?<epoch>\\d+):)?(?<upstreamVersion>[A-Za-z0-9.+:~-]+?)(-(?<debianRevision>[A-Za-z0-9+.~]+))?$\
             """);
     private static final Pattern DIGIT_OR_NON_DIGIT_PATTERN = Pattern.compile("\\d+|\\D+");
 
