@@ -87,12 +87,18 @@ public class Constraint implements Comparable<Constraint> {
         }
 
         return switch (comparator) {
-            case LESS_THAN -> requireNonNull(this.version).compareTo(version) > 0;
-            case LESS_THAN_OR_EQUAL -> requireNonNull(this.version).compareTo(version) >= 0;
-            case GREATER_THAN_OR_EQUAL -> requireNonNull(this.version).compareTo(version) <= 0;
-            case GREATER_THAN -> requireNonNull(this.version).compareTo(version) < 0;
-            case EQUAL -> requireNonNull(this.version).compareTo(version) == 0;
-            case NOT_EQUAL -> requireNonNull(this.version).compareTo(version) != 0;
+            case LESS_THAN ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) > 0;
+            case LESS_THAN_OR_EQUAL ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) >= 0;
+            case GREATER_THAN_OR_EQUAL ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) <= 0;
+            case GREATER_THAN ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) < 0;
+            case EQUAL ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) == 0;
+            case NOT_EQUAL ->
+                requireNonNull(this.version, "version must not be null").compareTo(version) != 0;
             case WILDCARD -> true;
         };
     }

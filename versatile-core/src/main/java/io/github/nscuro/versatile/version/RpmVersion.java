@@ -20,6 +20,7 @@ package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_RPM;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
+import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
@@ -80,15 +81,8 @@ public class RpmVersion extends Version {
         this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
                 .map(Integer::parseInt)
                 .orElse(0);
-        this.version = versionMatcher.group("version");
+        this.version = requireNonNull(versionMatcher.group("version"), "version must not be null");
         this.release = versionMatcher.group("release");
-
-        if (this.version == null) {
-            throw new InvalidVersionException(versionStr, """
-                    Provided version "%s" does not contain the mandatory version part, \
-                    according to the RPM version format [epoch:]version[-release]\
-                    """.formatted(versionStr));
-        }
 
         this.versionSegments = splitSegments(this.version);
         this.releaseSegments = this.release != null ? splitSegments(this.release) : new String[0];
@@ -155,7 +149,7 @@ public class RpmVersion extends Version {
         final var segments = new ArrayList<String>();
         final Matcher matcher = VERSION_SEGMENT_PATTERN.matcher(value);
         while (matcher.find()) {
-            segments.add(matcher.group());
+            segments.add(requireNonNull(matcher.group(), "segment must not be null"));
         }
 
         return segments.toArray(new String[0]);

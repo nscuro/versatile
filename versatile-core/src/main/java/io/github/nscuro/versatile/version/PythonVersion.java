@@ -20,6 +20,7 @@ package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_PYPI;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
+import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
@@ -104,7 +105,7 @@ public class PythonVersion extends Version {
         super(SCHEME_PYPI, normalize(matcher));
 
         this.epoch = parseEpoch(matcher.group("epoch"));
-        this.release = parseRelease(matcher.group("release"));
+        this.release = parseRelease(requireNonNull(matcher.group("release"), "release must not be null"));
         this.preRelease = parsePreRelease(matcher.group("preType"), matcher.group("preNum"));
         this.postRelease =
                 parsePostRelease(matcher.group("post"), matcher.group("postNum1"), matcher.group("postNum2"));
@@ -214,7 +215,8 @@ public class PythonVersion extends Version {
             normalized.append(epoch).append('!');
         }
 
-        final List<BigInteger> release = parseRelease(matcher.group("release"));
+        final List<BigInteger> release =
+                parseRelease(requireNonNull(matcher.group("release"), "release must not be null"));
         for (int i = 0; i < release.size(); i++) {
             if (i > 0) {
                 normalized.append('.');

@@ -20,6 +20,7 @@ package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_DEBIAN;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
+import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
@@ -70,16 +71,10 @@ public class DebianVersion extends Version {
         this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
                 .map(Integer::parseInt)
                 .orElse(0);
-        this.upstreamVersion = versionMatcher.group("upstreamVersion");
+        this.upstreamVersion =
+                requireNonNull(versionMatcher.group("upstreamVersion"), "upstreamVersion must not be null");
         this.debianRevision =
                 Optional.ofNullable(versionMatcher.group("debianRevision")).orElse("0");
-
-        if (this.upstreamVersion == null) {
-            throw new InvalidVersionException(versionStr, """
-                    Provided version "%s" does not contain the mandatory upstream version, \
-                    according to the Debian version format [epoch:]upstream-version[-debian-revision]\
-                    """.formatted(versionStr));
-        }
 
         this.upstreamVersionSegments = splitSegments(this.upstreamVersion);
         this.debianRevisionSegments = splitSegments(this.debianRevision);
@@ -134,7 +129,7 @@ public class DebianVersion extends Version {
         final var segments = new ArrayList<String>();
         final Matcher matcher = DIGIT_OR_NON_DIGIT_PATTERN.matcher(versionPart);
         while (matcher.find()) {
-            segments.add(matcher.group());
+            segments.add(requireNonNull(matcher.group(), "segment must not be null"));
         }
 
         return segments.toArray(new String[0]);

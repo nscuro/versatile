@@ -272,14 +272,15 @@ public record Vers(String scheme, List<Constraint> constraints) {
             if (comparator == Comparator.EQUAL
                     || comparator == Comparator.LESS_THAN_OR_EQUAL
                     || comparator == Comparator.GREATER_THAN_OR_EQUAL) {
-                if (testedVersion.equals(requireNonNull(constraint.version()))) {
+                if (testedVersion.equals(requireNonNull(constraint.version(), "version must not be null"))) {
                     equalityMatches = true;
                 }
             }
             // If the "tested version" is equal to any of the constraint version where
             // the constraint comparator is "!=" then the "tested version" is NOT in the range.
             // Check is finished.
-            else if (comparator == Comparator.NOT_EQUAL && testedVersion.equals(requireNonNull(constraint.version()))) {
+            else if (comparator == Comparator.NOT_EQUAL
+                    && testedVersion.equals(requireNonNull(constraint.version(), "version must not be null"))) {
                 invertedEqualityMatches = true;
             }
 
@@ -331,7 +332,8 @@ public record Vers(String scheme, List<Constraint> constraints) {
             // is IN the range. Check is finished.
             if (i == 0
                     && isUpperBoundConstraint(currConstraint)
-                    && testedVersion.compareTo(requireNonNull(currConstraint.version())) < 0) {
+                    && testedVersion.compareTo(requireNonNull(currConstraint.version(), "version must not be null"))
+                            < 0) {
                 return true;
             }
 
@@ -339,8 +341,9 @@ public record Vers(String scheme, List<Constraint> constraints) {
             // is greater than the current version and the "tested version" is less than the next version then
             // the "tested version" is IN the range. Check is finished.
             if (isLowerBoundConstraint(currConstraint) && isUpperBoundConstraint(nextConstraint)) {
-                if (testedVersion.compareTo(requireNonNull(currConstraint.version())) > 0
-                        && testedVersion.compareTo(requireNonNull(nextConstraint.version())) < 0) {
+                if (testedVersion.compareTo(requireNonNull(currConstraint.version(), "version must not be null")) > 0
+                        && testedVersion.compareTo(requireNonNull(nextConstraint.version(), "version must not be null"))
+                                < 0) {
                     return true;
                 }
             }
@@ -363,7 +366,7 @@ public record Vers(String scheme, List<Constraint> constraints) {
         // is greater than its version then the "tested version" is IN the range.
         final Constraint lastConstraint = remainingConstraints.getLast();
         if (isLowerBoundConstraint(lastConstraint)
-                && testedVersion.compareTo(requireNonNull(lastConstraint.version())) > 0) {
+                && testedVersion.compareTo(requireNonNull(lastConstraint.version(), "version must not be null")) > 0) {
             return true;
         }
 
@@ -646,10 +649,10 @@ public record Vers(String scheme, List<Constraint> constraints) {
             for (var j = 0; j < vers2.constraints().size(); j = j + 2) {
 
                 if (boundsOverlap(
-                        requireNonNull(vers1.constraints().get(i).version()),
-                        requireNonNull(vers1.constraints().get(i + 1).version()),
-                        requireNonNull(vers2.constraints().get(j).version()),
-                        requireNonNull(vers2.constraints().get(j + 1).version()))) {
+                        requireNonNull(vers1.constraints().get(i).version(), "version must not be null"),
+                        requireNonNull(vers1.constraints().get(i + 1).version(), "version must not be null"),
+                        requireNonNull(vers2.constraints().get(j).version(), "version must not be null"),
+                        requireNonNull(vers2.constraints().get(j + 1).version(), "version must not be null"))) {
                     return true;
                 }
             }
@@ -706,7 +709,8 @@ public record Vers(String scheme, List<Constraint> constraints) {
                 .toList();
 
         for (var constraint : equalityConstraints) {
-            if (vers2.contains(requireNonNull(constraint.version()).toString())) {
+            if (vers2.contains(requireNonNull(constraint.version(), "version must not be null")
+                    .toString())) {
                 return true;
             }
         }
@@ -721,7 +725,9 @@ public record Vers(String scheme, List<Constraint> constraints) {
             // "vers:generic/<1.2.1|>1.3.0"
             // if the version is larger than any of the versions of vers2, than we have an overlap
             for (var constraint2 : vers2.constraints()) {
-                if (requireNonNull(first.version()).compareTo(requireNonNull(constraint2.version())) > 0) {
+                if (requireNonNull(first.version(), "version must not be null")
+                                .compareTo(requireNonNull(constraint2.version(), "version must not be null"))
+                        > 0) {
                     return true;
                 }
             }
@@ -733,7 +739,9 @@ public record Vers(String scheme, List<Constraint> constraints) {
             // "vers:generic/>1.2.9|<1.3.0", "vers:generic/<1.3.0"
             // if the version is smaller than any of the versions of vers2, than we have an overlap
             for (var constraint2 : vers2.constraints()) {
-                if (requireNonNull(last.version()).compareTo(requireNonNull(constraint2.version())) < 0) {
+                if (requireNonNull(last.version(), "version must not be null")
+                                .compareTo(requireNonNull(constraint2.version(), "version must not be null"))
+                        < 0) {
                     return true;
                 }
             }

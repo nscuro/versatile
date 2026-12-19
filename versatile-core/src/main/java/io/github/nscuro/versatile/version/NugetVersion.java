@@ -176,7 +176,8 @@ public class NugetVersion extends Version {
                 return 0;
             }
 
-            return compareReleaseLabels(this.releaseLabels, requireNonNull(o.releaseLabels));
+            return compareReleaseLabels(
+                    this.releaseLabels, requireNonNull(o.releaseLabels, "releaseLabels must not be null"));
         }
 
         throw new IllegalArgumentException("%s can only be compared with its own type, but got %s"

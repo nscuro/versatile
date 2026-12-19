@@ -20,6 +20,7 @@ package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_GEM;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiDigit;
+import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
@@ -104,7 +105,7 @@ public class GemVersion extends Version {
         final List<Object> segments = new ArrayList<>();
         final Matcher matcher = SEGMENT_PATTERN.matcher(canonical);
         while (matcher.find()) {
-            final String segment = matcher.group();
+            final String segment = requireNonNull(matcher.group(), "segment must not be null");
             if (isAsciiDigit(segment.charAt(0))) {
                 segments.add(new BigInteger(segment));
             } else {

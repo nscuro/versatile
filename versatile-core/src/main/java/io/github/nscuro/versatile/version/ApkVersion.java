@@ -139,8 +139,10 @@ public class ApkVersion extends Version {
             } else if (matcher.group("suffix") != null) {
                 final String suffix = matcher.group("suffix").substring(1); // Remove leading underscore.
                 tokens.add(new Token(Token.Type.ofSuffix(suffix), suffix));
-                if (!matcher.group("suffixno").isEmpty()) {
-                    tokens.add(new Token(Token.Type.SUFFIX_NO, matcher.group("suffixno")));
+
+                final String suffixNo = matcher.group("suffixno");
+                if (suffixNo != null && !suffixNo.isEmpty()) {
+                    tokens.add(new Token(Token.Type.SUFFIX_NO, suffixNo));
                 }
             } else if (matcher.group("commit") != null) {
                 tokens.add(new Token(

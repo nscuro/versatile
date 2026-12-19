@@ -18,6 +18,8 @@
  */
 package io.github.nscuro.versatile.version.ext;
 
+import static java.util.Objects.requireNonNull;
+
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
@@ -89,12 +91,12 @@ public class ComponentVersion implements Iterable<String>, Comparable<ComponentV
             String lcVersion = version.toLowerCase(Locale.ROOT);
             final Matcher debmatcher = DEBIAN_VERSION_PATTERN.matcher(lcVersion);
             if (debmatcher.matches()) {
-                lcVersion = debmatcher.group(2);
+                lcVersion = requireNonNull(debmatcher.group(2), "lcVersion must not be null");
             }
 
             final Matcher matcher = VERSION_PATTERN.matcher(lcVersion);
             while (matcher.find()) {
-                versionParts.add(matcher.group());
+                versionParts.add(requireNonNull(matcher.group(), "versionPart must not be null"));
             }
             if (versionParts.isEmpty()) {
                 versionParts.add(version);
