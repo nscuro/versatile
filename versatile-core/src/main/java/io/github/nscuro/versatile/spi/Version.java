@@ -33,15 +33,23 @@ public abstract class Version implements Comparable<Version> {
         this.versionStr = requireNonNull(versionStr, "versionStr must not be null");
     }
 
+    /**
+     * Whether this version is stable. Most schemes do not define stability,
+     * so the result is <em>versatile</em>'s own interpretation, not that of the official tooling.
+     */
     public abstract boolean isStable();
 
     public String scheme() {
         return scheme;
     }
 
+    /**
+     * Consistent with {@link #equals(Object)}, but places all versions of a scheme in the same bucket.
+     * Subclasses should override it with a hash that is consistent with {@link #compareTo(Object)}.
+     */
     @Override
     public int hashCode() {
-        return Objects.hash(scheme, versionStr);
+        return scheme.hashCode();
     }
 
     @Override

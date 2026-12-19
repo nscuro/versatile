@@ -19,19 +19,24 @@
 package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_COMPOSER;
+import static io.github.nscuro.versatile.version.VersionUtils.compareNumeric;
+import static io.github.nscuro.versatile.version.VersionUtils.foldCase;
 import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
+import java.util.Arrays;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /**
- * @see <a href="https://github.com/composer/semver/blob/main/src/VersionParser.php">Composer VersionParser</a>
+ * @see <a href="https://github.com/composer/semver/blob/3.6.2/src/VersionParser.php">Composer VersionParser</a>
  * @see <a href="https://getcomposer.org/doc/articles/versions.md">Composer Versions</a>
+ * @see <a href="https://github.com/php/php-src/blob/3f6d3dfe98ab135b937505672ae0ee145c1e2b44/ext/standard/versioning.c#L177-L247">PHP version_compare</a>
  */
 public class ComposerVersion extends Version {
 
@@ -84,10 +89,10 @@ public class ComposerVersion extends Version {
 
     private final @Nullable String branchName;
     private final String[] originalComponents;
-    private final long[] numericComponents;
+    private final String[] comparableComponents;
     private final Stability stability;
     private final @Nullable String stabilityNumDisplay;
-    private final int[] stabilityNumbers;
+    private final String[] stabilityNumbers;
     private final boolean isDev;
     private final String normalizedString;
 
@@ -113,9 +118,9 @@ public class ComposerVersion extends Version {
         if ("master".equals(lower) || "trunk".equals(lower) || "default".equals(lower)) {
             this.branchName = lower;
             this.originalComponents = new String[0];
-            this.numericComponents = new long[0];
+            this.comparableComponents = new String[0];
             this.stability = Stability.DEV;
-            this.stabilityNumbers = new int[0];
+            this.stabilityNumbers = new String[0];
             this.stabilityNumDisplay = null;
             this.isDev = false;
             this.normalizedString = "dev-" + this.branchName;
@@ -129,9 +134,9 @@ public class ComposerVersion extends Version {
             }
             this.branchName = name;
             this.originalComponents = new String[0];
-            this.numericComponents = new long[0];
+            this.comparableComponents = new String[0];
             this.stability = Stability.DEV;
-            this.stabilityNumbers = new int[0];
+            this.stabilityNumbers = new String[0];
             this.stabilityNumDisplay = null;
             this.isDev = false;
             this.normalizedString = "dev-" + this.branchName;
@@ -150,18 +155,16 @@ public class ComposerVersion extends Version {
             final String[] parts = requireNonNull(branchMatcher.group(1), "branchVersion must not be null")
                     .split("\\.");
             this.originalComponents = new String[4];
-            this.numericComponents = new long[4];
             for (int i = 0; i < 4; i++) {
                 if (i < parts.length && !parts[i].equalsIgnoreCase("x")) {
                     this.originalComponents[i] = parts[i];
-                    this.numericComponents[i] = Long.parseLong(parts[i]);
                 } else {
                     this.originalComponents[i] = "9999999";
-                    this.numericComponents[i] = 9999999;
                 }
             }
+            this.comparableComponents = stripLeadingZerosFromAll(this.originalComponents);
             this.stability = Stability.DEV;
-            this.stabilityNumbers = new int[0];
+            this.stabilityNumbers = new String[0];
             this.stabilityNumDisplay = null;
             this.isDev = false;
             this.normalizedString = buildNormalizedString();
@@ -193,10 +196,7 @@ public class ComposerVersion extends Version {
             this.originalComponents = rawParts;
         }
 
-        this.numericComponents = new long[this.originalComponents.length];
-        for (int i = 0; i < this.originalComponents.length; i++) {
-            this.numericComponents[i] = Long.parseLong(this.originalComponents[i]);
-        }
+        this.comparableComponents = stripLeadingZerosFromAll(this.originalComponents);
 
         final String stabilityStr = matcher.group(2);
         final String rawStabilityNum = matcher.group(3);
@@ -208,32 +208,28 @@ public class ComposerVersion extends Version {
                 this.stability = Stability.STABLE;
                 this.isDev = false;
                 this.stabilityNumDisplay = null;
-                this.stabilityNumbers = new int[0];
+                this.stabilityNumbers = new String[0];
             } else {
                 this.stability = parsedStability;
                 this.isDev = devSuffix != null;
                 if (rawStabilityNum != null && !rawStabilityNum.isEmpty()) {
                     this.stabilityNumDisplay = rawStabilityNum.replaceAll("^[.-]+", "");
-                    final String[] numParts = this.stabilityNumDisplay.split("[.-]");
-                    this.stabilityNumbers = new int[numParts.length];
-                    for (int i = 0; i < numParts.length; i++) {
-                        this.stabilityNumbers[i] = Integer.parseInt(numParts[i]);
-                    }
+                    this.stabilityNumbers = stripLeadingZerosFromAll(this.stabilityNumDisplay.split("[.-]"));
                 } else {
                     this.stabilityNumDisplay = null;
-                    this.stabilityNumbers = new int[0];
+                    this.stabilityNumbers = new String[0];
                 }
             }
         } else if (devSuffix != null) {
             this.stability = Stability.DEV;
             this.isDev = false;
             this.stabilityNumDisplay = null;
-            this.stabilityNumbers = new int[0];
+            this.stabilityNumbers = new String[0];
         } else {
             this.stability = Stability.STABLE;
             this.isDev = false;
             this.stabilityNumDisplay = null;
-            this.stabilityNumbers = new int[0];
+            this.stabilityNumbers = new String[0];
         }
 
         this.normalizedString = buildNormalizedString();
@@ -274,6 +270,8 @@ public class ComposerVersion extends Version {
     @Override
     public int compareTo(Version other) {
         if (other instanceof final ComposerVersion o) {
+            // No upstream equivalent: Composer does not order branches, and their names are case-sensitive.
+            // https://github.com/composer/semver/blob/3.6.2/src/Constraint/Constraint.php#L210-L224
             if (this.branchName != null && o.branchName != null) {
                 return this.branchName.compareToIgnoreCase(o.branchName);
             }
@@ -284,29 +282,29 @@ public class ComposerVersion extends Version {
                 return 1;
             }
 
-            final int maxLen = Math.max(this.numericComponents.length, o.numericComponents.length);
-            for (int i = 0; i < maxLen; i++) {
-                final long a = i < this.numericComponents.length ? this.numericComponents[i] : 0;
-                final long b = i < o.numericComponents.length ? o.numericComponents[i] : 0;
-                final int cmp = Long.compare(a, b);
+            final int commonLen = Math.min(this.comparableComponents.length, o.comparableComponents.length);
+            for (int i = 0; i < commonLen; i++) {
+                final int cmp = compareNumeric(this.comparableComponents[i], o.comparableComponents[i]);
                 if (cmp != 0) {
                     return cmp;
                 }
             }
 
-            int cmp = this.stability.compareTo(o.stability);
+            int cmp = Integer.compare(this.comparableComponents.length, o.comparableComponents.length);
+            if (cmp != 0) {
+                // PHP's version_compare ranks every suffix except patch below a further number.
+                final ComposerVersion shorter = cmp < 0 ? this : o;
+                return shorter.stability == Stability.PATCH ? -cmp : cmp;
+            }
+
+            cmp = this.stability.compareTo(o.stability);
             if (cmp != 0) {
                 return cmp;
             }
 
-            final int maxStabLen = Math.max(this.stabilityNumbers.length, o.stabilityNumbers.length);
-            for (int i = 0; i < maxStabLen; i++) {
-                final int a = i < this.stabilityNumbers.length ? this.stabilityNumbers[i] : 0;
-                final int b = i < o.stabilityNumbers.length ? o.stabilityNumbers[i] : 0;
-                cmp = Integer.compare(a, b);
-                if (cmp != 0) {
-                    return cmp;
-                }
+            cmp = Arrays.compare(this.stabilityNumbers, o.stabilityNumbers, VersionUtils::compareNumeric);
+            if (cmp != 0) {
+                return cmp;
             }
 
             return Boolean.compare(o.isDev, this.isDev);
@@ -317,7 +315,21 @@ public class ComposerVersion extends Version {
     }
 
     @Override
+    public int hashCode() {
+        if (branchName != null) {
+            return Objects.hash(scheme, foldCase(branchName));
+        }
+
+        return Objects.hash(
+                scheme, Arrays.hashCode(comparableComponents), stability, Arrays.hashCode(stabilityNumbers), isDev);
+    }
+
+    @Override
     public String toString() {
         return normalizedString;
+    }
+
+    private static String[] stripLeadingZerosFromAll(String[] numbers) {
+        return Arrays.stream(numbers).map(VersionUtils::stripLeadingZeros).toArray(String[]::new);
     }
 }

@@ -38,14 +38,18 @@ class DebianVersionTest extends AbstractVersionTest {
                 "6.2.0-3+deb12u4A~5.2.0.202611021823, IS_LOWER_THAN, 6.2.0-3+deb12u4A~5.2.0.202611021824",
                 "6.2.0-3+deb12u4A~5.2.0.202611021823, IS_HIGHER_THAN, 6.2.0-3+deb12u4",
                 "1.9999999999, IS_LOWER_THAN, 1.10000000000",
-                "1.0000000000010, IS_EQUAL_TO, 1.10"
+                "1.0000000000010, IS_EQUAL_TO, 1.10",
+                "1.0, IS_EQUAL_TO, 1.0-0",
+                "1.0, IS_EQUAL_TO, 0:1.0",
+                "1a, IS_EQUAL_TO, 1a0",
+                "1a, IS_LOWER_THAN, 1a1"
             })
     void testCompareTo(final String versionA, final ComparisonExpectation expectation, final String versionB) {
         expectation.evaluate(new DebianVersion(versionA), new DebianVersion(versionB));
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"1.0/foo", "1.0,2.0"})
+    @ValueSource(strings = {"1.0/foo", "1.0,2.0", "9999999999:1.0"})
     void testParseInvalid(final String versionStr) {
         assertThatThrownBy(() -> new DebianVersion(versionStr)).isInstanceOf(InvalidVersionException.class);
     }

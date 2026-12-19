@@ -19,18 +19,20 @@
 package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_APK;
+import static io.github.nscuro.versatile.version.VersionUtils.compareNumeric;
+import static io.github.nscuro.versatile.version.VersionUtils.stripLeadingZeros;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
-import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * @see <a href="https://github.com/alpinelinux/apk-tools/blob/master/src/version.c">Alpine version comparison implementation</a>
+ * @see <a href="https://github.com/alpinelinux/apk-tools/blob/84f46aecf4100b943c55eeab327da9ba28aff1d1/src/version.c">Alpine version comparison implementation</a>
  * @since 0.14.0
  */
 public class ApkVersion extends Version {
@@ -86,6 +88,7 @@ public class ApkVersion extends Version {
         }
     }
 
+    // No upstream equivalent: apk rejects versions with unknown parts, whereas they are ignored here.
     private static final Pattern TOKEN_PATTERN = Pattern.compile("""
             (?<digit>\\d+)|\
             (?<letter>[a-z])|\
@@ -127,13 +130,33 @@ public class ApkVersion extends Version {
                 .formatted(this.getClass().getName(), other.getClass().getName()));
     }
 
+    @Override
+    public int hashCode() {
+        final var comparableTokens = new ArrayList<Token>(tokens.size());
+        for (final Token token : tokens) {
+            comparableTokens.add(
+                    switch (token.type()) {
+                        case SUFFIX_NO, REVISION -> new Token(token.type(), stripLeadingZeros(token.value()));
+                        default -> token;
+                    });
+        }
+
+        return Objects.hash(scheme, comparableTokens);
+    }
+
     private static List<Token> parseVersion(final String versionStr) {
         final var tokens = new ArrayList<Token>();
         final Matcher matcher = TOKEN_PATTERN.matcher(versionStr);
 
         while (matcher.find()) {
             if (matcher.group("digit") != null) {
-                tokens.add(new Token(Token.Type.DIGIT, matcher.group("digit")));
+                String digits = matcher.group("digit");
+                if (tokens.isEmpty()) {
+                    // Leading zeros are only significant after the first number (TOKEN_INITIAL_DIGIT in apk-tools).
+                    final String stripped = stripLeadingZeros(digits);
+                    digits = stripped.isEmpty() ? "0" : stripped;
+                }
+                tokens.add(new Token(Token.Type.DIGIT, digits));
             } else if (matcher.group("letter") != null) {
                 tokens.add(new Token(Token.Type.LETTER, matcher.group("letter")));
             } else if (matcher.group("suffix") != null) {
@@ -230,8 +253,7 @@ public class ApkVersion extends Version {
             }
             case LETTER ->
                 Character.compare(tokenA.value().charAt(0), tokenB.value().charAt(0));
-            case SUFFIX_NO -> new BigInteger(tokenA.value()).compareTo(new BigInteger(tokenB.value()));
-            case REVISION -> Integer.compare(Integer.parseInt(tokenA.value()), Integer.parseInt(tokenB.value()));
+            case SUFFIX_NO, REVISION -> compareNumeric(tokenA.value(), tokenB.value());
             case SUFFIX_ALPHA,
                     SUFFIX_BETA,
                     SUFFIX_CVS,

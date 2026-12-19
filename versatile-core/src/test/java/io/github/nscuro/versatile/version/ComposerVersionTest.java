@@ -192,7 +192,13 @@ class ComposerVersionTest {
                 "1.0.0-alpha.3.1, IS_LOWER_THAN, 1.0.0-alpha.3.2",
                 "1.0.0-alpha.3, IS_LOWER_THAN, 1.0.0-alpha.3.1",
                 "1.0.0-alpha3, IS_EQUAL_TO, 1.0.0-alpha.3",
-                "1.0.0-beta0, IS_EQUAL_TO, 1.0.0-beta",
+                "2010-01-02-10-20-30.5, IS_EQUAL_TO, 2010.01.02.10.20.30.05",
+                "2010-01-02, IS_LOWER_THAN, 2010.01.02.0",
+                "2010-01-02, IS_LOWER_THAN, 2010.01.02.0-beta",
+                "2010-01-02-patch1, IS_HIGHER_THAN, 2010.01.02.0",
+                "1.99999999999999999999, IS_HIGHER_THAN, 1.9999",
+                "1.0.0-beta9999999999, IS_HIGHER_THAN, 1.0.0-beta1",
+                "1.0.0-beta0, IS_HIGHER_THAN, 1.0.0-beta",
                 "1.0.0-beta1-dev, IS_LOWER_THAN, 1.0.0-beta1",
                 "1.0.0-alpha1-dev, IS_LOWER_THAN, 1.0.0-alpha1",
                 "1.0.0-a1, IS_EQUAL_TO, 1.0.0-alpha1",
@@ -215,6 +221,7 @@ class ComposerVersionTest {
                 "dev-feature, IS_LOWER_THAN, dev-master",
                 "master, IS_EQUAL_TO, dev-master",
                 "trunk, IS_EQUAL_TO, dev-trunk",
+                "dev-ı, IS_EQUAL_TO, dev-i",
                 "1.x-dev, IS_HIGHER_THAN, 1.0.0",
                 "1.x-dev, IS_LOWER_THAN, 2.0.0",
                 "1.0.x-dev, IS_HIGHER_THAN, 1.0.0",
@@ -243,6 +250,6 @@ class ComposerVersionTest {
         assertThat(version).hasToString("2010.01.02");
         assertThat(new ComposerVersion(version.toString()))
                 .hasToString("2010.01.02.0")
-                .isEqualByComparingTo(version);
+                .isGreaterThan(version);
     }
 }

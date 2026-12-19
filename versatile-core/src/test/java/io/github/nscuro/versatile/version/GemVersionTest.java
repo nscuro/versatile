@@ -22,7 +22,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -34,6 +33,7 @@ class GemVersionTest extends AbstractVersionTest {
     @CsvSource(
             value = {
                 "1.0, IS_EQUAL_TO, 1.0.0",
+                "'', IS_EQUAL_TO, 0",
                 "0.beta.1, IS_EQUAL_TO, 0.0.beta.1",
                 "1.2.b1, IS_EQUAL_TO, 1.2.b.1",
                 "1.0, IS_HIGHER_THAN, 1.0.a",
@@ -51,11 +51,6 @@ class GemVersionTest extends AbstractVersionTest {
             })
     void testCompareTo(String versionA, ComparisonExpectation expectation, String versionB) {
         expectation.evaluate(new GemVersion(versionA), new GemVersion(versionB));
-    }
-
-    @Test
-    void testEmptyVersionEqualsZero() {
-        assertThat(new GemVersion("")).isEqualByComparingTo(new GemVersion("0"));
     }
 
     @ParameterizedTest

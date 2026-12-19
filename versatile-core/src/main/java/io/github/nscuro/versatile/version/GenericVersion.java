@@ -22,6 +22,8 @@ import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_G
 
 import io.github.nscuro.versatile.spi.Version;
 import io.github.nscuro.versatile.version.ext.ComponentVersion;
+import java.util.ArrayList;
+import java.util.Objects;
 import java.util.Set;
 
 public class GenericVersion extends Version {
@@ -63,5 +65,27 @@ public class GenericVersion extends Version {
 
         throw new IllegalArgumentException("%s can only be compared with its own type, but got %s"
                 .formatted(this.getClass().getName(), other.getClass().getName()));
+    }
+
+    @Override
+    public int hashCode() {
+        final var parts = new ArrayList<String>();
+        for (final String part : delegate) {
+            parts.add(normalizeNumber(part));
+        }
+        while (!parts.isEmpty() && parts.getLast().equals("0")) {
+            parts.removeLast();
+        }
+
+        return Objects.hash(scheme, parts);
+    }
+
+    // Comparison treats parts as numbers whenever they parse as int.
+    private static String normalizeNumber(String part) {
+        try {
+            return Integer.toString(Integer.parseInt(part));
+        } catch (NumberFormatException e) {
+            return part;
+        }
     }
 }

@@ -42,7 +42,7 @@ import org.openjdk.jmh.annotations.Warmup;
 @Fork(2)
 public class VersionParsingBenchmark {
 
-    private static final Map<String, String> SIMPLE_BY_SCHEME = Map.ofEntries(
+    static final Map<String, String> SIMPLE_BY_SCHEME = Map.ofEntries(
             Map.entry("apk", "1.2.3"),
             Map.entry("cargo", "1.2.3"),
             Map.entry("composer", "1.2.3"),
@@ -55,7 +55,7 @@ public class VersionParsingBenchmark {
             Map.entry("nuget", "1.2.3"),
             Map.entry("pypi", "1.2.3"),
             Map.entry("rpm", "1.2.3"));
-    private static final Map<String, String> COMPLEX_BY_SCHEME = Map.ofEntries(
+    static final Map<String, String> COMPLEX_BY_SCHEME = Map.ofEntries(
             Map.entry("apk", "1.2.3_alpha1-r1"),
             Map.entry("cargo", "1.2.3-beta.1+build.5"),
             Map.entry("composer", "1.2.3-beta1"),

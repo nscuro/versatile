@@ -27,13 +27,14 @@ import io.github.nscuro.versatile.spi.Version;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * @see <a href="https://github.com/rubygems/rubygems/blob/master/lib/rubygems/version.rb">Gem::Version implementation</a>
- * @see <a href="https://github.com/rubygems/rubygems/blob/master/test/rubygems/test_gem_version.rb">Gem::Version test suite</a>
+ * @see <a href="https://github.com/ruby/rubygems/blob/v4.0.20/lib/rubygems/version.rb">Gem::Version implementation</a>
+ * @see <a href="https://github.com/ruby/rubygems/blob/v4.0.20/test/rubygems/test_gem_version.rb">Gem::Version test suite</a>
  * @see <a href="https://guides.rubygems.org/patterns/#semantic-versioning">RubyGems versioning guide</a>
  * @since 0.19.0
  */
@@ -69,7 +70,8 @@ public class GemVersion extends Version {
         }
 
         // Gem::Version#initialize
-        final String normalized = versionStr.strip().replace("-", ".pre.");
+        final String normalized =
+                versionStr.isBlank() ? "0" : versionStr.strip().replace("-", ".pre.");
         this.prerelease = containsLetter(normalized);
         this.canonicalSegments = canonicalSegments(normalized, prerelease);
     }
@@ -93,6 +95,11 @@ public class GemVersion extends Version {
 
         throw new IllegalArgumentException("%s can only be compared with its own type, but got %s"
                 .formatted(this.getClass().getName(), other.getClass().getName()));
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(scheme, canonicalSegments);
     }
 
     // Gem::Version#canonical_segments.

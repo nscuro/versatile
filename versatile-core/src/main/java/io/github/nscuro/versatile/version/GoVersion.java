@@ -96,6 +96,10 @@ public class GoVersion extends Version {
             return;
         }
 
+        if (partAndRest.getValue().charAt(0) != '.') {
+            throw new InvalidVersionException(versionStr, "Minor version must be followed by \".\"");
+        }
+
         partAndRest = parseInt(partAndRest.getValue().substring(1));
         if (partAndRest == null) {
             throw new InvalidVersionException(versionStr, "Invalid patch version");
@@ -167,6 +171,11 @@ public class GoVersion extends Version {
                 .formatted(this.getClass().getName(), other.getClass().getName()));
     }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(scheme, major, minor, patch, prerelease);
+    }
+
     public String major() {
         return major;
     }
@@ -189,7 +198,7 @@ public class GoVersion extends Version {
 
     // https://github.com/golang/mod/blob/baa5c2d058db25484c20d76985ba394e73176132/semver/semver.go#L227-L242
     private static Map.@Nullable Entry<String, String> parseInt(String version) {
-        if (!isAsciiDigit(version.charAt(0))) {
+        if (version.isEmpty() || !isAsciiDigit(version.charAt(0))) {
             return null;
         }
 

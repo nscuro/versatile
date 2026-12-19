@@ -101,6 +101,7 @@ class PythonVersionTest extends AbstractVersionTest {
                 "1.0-post1, IS_EQUAL_TO, 1.0.post1",
                 "1.0-1, IS_EQUAL_TO, 1.0.post1",
                 "1.0.dev1, IS_EQUAL_TO, 1.0-dev1",
+                "1.0+abc.01, IS_EQUAL_TO, 1.0+abc.1",
                 // Real-world examples
                 "2.0.0, IS_HIGHER_THAN, 2.0.0rc1",
                 "3.0.0a1, IS_LOWER_THAN, 3.0.0",
@@ -272,10 +273,13 @@ class PythonVersionTest extends AbstractVersionTest {
                     1.0BETA3, 1.0b3
                     1.0-1, 1.0.post1
                     1.0.rev1, 1.0.post1
+                    1.0.post, 1.0.post0
+                    2005r, 2005.post0
                     1.0dev, 1.0.dev0
                     1.0-dev.5, 1.0.dev5
                     1.0rc2.post3.dev4, 1.0rc2.post3.dev4
                     1.0+Ubuntu-1_2.3, 1.0+ubuntu.1.2.3
+                    1.0+a.01, 1.0+a.1
                     """)
     void testToString(String versionStr, String expected) {
         assertThat(new PythonVersion(versionStr)).hasToString(expected);
