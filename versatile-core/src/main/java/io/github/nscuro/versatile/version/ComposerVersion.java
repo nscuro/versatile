@@ -19,6 +19,7 @@
 package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_COMPOSER;
+import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
@@ -100,7 +101,7 @@ public class ComposerVersion extends Version {
 
         final Matcher aliasMatcher = ALIAS_PATTERN.matcher(version);
         if (aliasMatcher.matches()) {
-            version = aliasMatcher.group(1);
+            version = requireNonNull(aliasMatcher.group(1), "version must not be null");
         }
 
         final Matcher stabilityFlagMatcher = STABILITY_FLAG_PATTERN.matcher(version);
@@ -141,12 +142,13 @@ public class ComposerVersion extends Version {
 
         final Matcher metadataMatcher = METADATA_PATTERN.matcher(version);
         if (metadataMatcher.matches()) {
-            version = metadataMatcher.group(1);
+            version = requireNonNull(metadataMatcher.group(1), "version must not be null");
         }
 
         final Matcher branchMatcher = BRANCH_NUM_PATTERN.matcher(version);
         if (branchMatcher.matches()) {
-            final String[] parts = branchMatcher.group(1).split("\\.");
+            final String[] parts = requireNonNull(branchMatcher.group(1), "branchVersion must not be null")
+                    .split("\\.");
             this.originalComponents = new String[4];
             this.numericComponents = new long[4];
             for (int i = 0; i < 4; i++) {
@@ -176,7 +178,7 @@ public class ComposerVersion extends Version {
             isDate = true;
         }
 
-        String numericStr = matcher.group(1);
+        String numericStr = requireNonNull(matcher.group(1), "numericStr must not be null");
         if (isDate) {
             numericStr = numericStr.replaceAll("[:-]", ".");
         }

@@ -21,6 +21,7 @@ package io.github.nscuro.versatile.spi;
 import static java.util.Objects.requireNonNull;
 
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 public abstract class Version implements Comparable<Version> {
 
@@ -44,7 +45,7 @@ public abstract class Version implements Comparable<Version> {
     }
 
     @Override
-    public boolean equals(Object o) {
+    public boolean equals(@Nullable Object o) {
         if (this == o) {
             return true;
         }

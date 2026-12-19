@@ -165,6 +165,8 @@
                             -Xep:UnusedException:ERROR
                             -Xep:UnusedMethod:ERROR
                             -Xep:UnusedVariable:ERROR
+                            -XepOpt:NullAway:JSpecifyMode=true
+                            -XepOpt:NullAway:JSpecifyExperimental=true
                             -XepOpt:NullAway:OnlyNullMarked=true
                             -XepOpt:NullAway:HandleTestAssertionLibraries=true
                             -XepOpt:NullAway:TreatGeneratedAsUnannotated=true
