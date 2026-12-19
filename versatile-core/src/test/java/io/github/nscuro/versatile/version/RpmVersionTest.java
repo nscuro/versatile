@@ -19,7 +19,9 @@
 package io.github.nscuro.versatile.version;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.nscuro.versatile.spi.InvalidVersionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -39,6 +41,8 @@ class RpmVersionTest extends AbstractVersionTest {
     @CsvSource(
             value = {
                 "1.0, IS_EQUAL_TO, 1.0",
+                "1.0-01, IS_EQUAL_TO, 1.0-1",
+                "4294967295:1.0, IS_HIGHER_THAN, 4294967294:1.0",
                 "1.0, IS_LOWER_THAN, 2.0",
                 "2.0, IS_HIGHER_THAN, 1.0",
                 "2.0.1, IS_EQUAL_TO, 2.0.1",
@@ -155,5 +159,10 @@ class RpmVersionTest extends AbstractVersionTest {
             })
     void testCompareTo(final String versionA, final ComparisonExpectation expectation, final String versionB) {
         expectation.evaluate(new RpmVersion(versionA), new RpmVersion(versionB));
+    }
+
+    @Test
+    void constructorShouldThrowForOversizedEpoch() {
+        assertThatExceptionOfType(InvalidVersionException.class).isThrownBy(() -> new RpmVersion("4294967296:1.0"));
     }
 }

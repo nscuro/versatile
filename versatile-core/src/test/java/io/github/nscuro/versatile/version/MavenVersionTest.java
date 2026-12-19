@@ -19,11 +19,30 @@
 package io.github.nscuro.versatile.version;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 
+import io.github.nscuro.versatile.spi.InvalidVersionException;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-class MavenVersionTest {
+class MavenVersionTest extends AbstractVersionTest {
+
+    @ParameterizedTest
+    @CsvSource(
+            value = {
+                "1, IS_EQUAL_TO, 1.0",
+                "1.0, IS_EQUAL_TO, 1.0.0",
+                "1, IS_EQUAL_TO, 1-ga",
+                "1, IS_EQUAL_TO, 1.0.0-final",
+                "1.0-SNAPSHOT, IS_EQUAL_TO, 1-snapshot",
+                "1-alpha1, IS_EQUAL_TO, 1-a1",
+                "1-SNAPSHOT, IS_LOWER_THAN, 1",
+            })
+    void testCompareTo(String versionA, ComparisonExpectation expectation, String versionB) {
+        expectation.evaluate(new MavenVersion(versionA), new MavenVersion(versionB));
+    }
 
     @ParameterizedTest
     @CsvSource(
@@ -68,5 +87,14 @@ class MavenVersionTest {
             })
     void testIsStable(String input, boolean expected) {
         assertThat(new MavenVersion(input).isStable()).isEqualTo(expected);
+    }
+
+    @Test
+    void constructorShouldThrowForOversizedVersion() {
+        final String longestVersion = "1" + "-1".repeat(127);
+
+        assertThatNoException().isThrownBy(() -> new MavenVersion(longestVersion));
+        assertThatExceptionOfType(InvalidVersionException.class)
+                .isThrownBy(() -> new MavenVersion(longestVersion + "1"));
     }
 }

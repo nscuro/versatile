@@ -19,17 +19,21 @@
 package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_NUGET;
+import static io.github.nscuro.versatile.version.VersionUtils.foldCase;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
 import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 /**
- * @see <a href="https://github.com/NuGet/NuGet.Client/blob/dev/src/NuGet.Core/NuGet.Versioning/VersionComparer.cs">NuGet VersionComparer</a>
+ * @see <a href="https://github.com/NuGet/NuGet.Client/blob/c672cf745b37e7cae51a189257ccc9bb7d0e5d9b/src/NuGet.Core/NuGet.Versioning/VersionComparer.cs">NuGet VersionComparer</a>
  * @see <a href="https://learn.microsoft.com/en-us/nuget/concepts/package-versioning">NuGet Package Versioning</a>
  */
 public class NugetVersion extends Version {
@@ -224,6 +228,7 @@ public class NugetVersion extends Version {
         return a.compareToIgnoreCase(b);
     }
 
+    // Unlike NuGet, which parses labels like "-08" as negative numbers. https://semver.org/#spec-item-11
     private static @Nullable Integer tryParseInt(String label) {
         if (!isAsciiNumeric(label)) {
             return null;
@@ -234,6 +239,20 @@ public class NugetVersion extends Version {
         } catch (final NumberFormatException e) {
             return null;
         }
+    }
+
+    @Override
+    public int hashCode() {
+        List<String> labels = null;
+        if (releaseLabels != null) {
+            labels = new ArrayList<>(releaseLabels.length);
+            for (final String label : releaseLabels) {
+                final Integer number = tryParseInt(label);
+                labels.add(number != null ? number.toString() : foldCase(label));
+            }
+        }
+
+        return Objects.hash(scheme, major, minor, patch, revision, labels);
     }
 
     @Override

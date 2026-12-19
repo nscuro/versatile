@@ -21,11 +21,12 @@ package io.github.nscuro.versatile.version;
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_CARGO;
 
 import io.github.nscuro.versatile.spi.Version;
+import java.util.Objects;
 import java.util.Set;
 
 /**
- * @see <a href="https://github.com/dtolnay/semver/blob/master/src/impls.rs">semver crate ordering implementation</a>
- * @see <a href="https://github.com/dtolnay/semver/blob/master/tests/test_version.rs">semver crate test suite</a>
+ * @see <a href="https://github.com/dtolnay/semver/blob/1.0.28/src/impls.rs">semver crate ordering implementation</a>
+ * @see <a href="https://github.com/dtolnay/semver/blob/1.0.28/tests/test_version.rs">semver crate test suite</a>
  * @see <a href="https://semver.org/#spec-item-11">Semantic Versioning 2.0.0, &sect;11 (precedence)</a>
  * @see <a href="https://doc.rust-lang.org/cargo/reference/semver.html">Cargo SemVer compatibility reference</a>
  * @since 0.19.0
@@ -65,5 +66,10 @@ public class CargoVersion extends Version {
 
         throw new IllegalArgumentException("%s can only be compared with its own type, but got %s"
                 .formatted(this.getClass().getName(), other.getClass().getName()));
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(scheme, delegate);
     }
 }

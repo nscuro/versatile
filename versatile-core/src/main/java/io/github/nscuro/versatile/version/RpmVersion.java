@@ -20,11 +20,13 @@ package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_RPM;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
+import static io.github.nscuro.versatile.version.VersionUtils.stripLeadingZeros;
 import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -37,6 +39,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @see <a href="https://rpm-software-management.github.io/rpm/manual/dependencies.html">RPM versioning docs</a>
  * @see <a href="https://github.com/rpm-software-management/rpm/blob/rpm-4.19.0-rc1/rpmio/rpmvercmp.c">RPM version comparison logic</a>
+ * @see <a href="https://github.com/rpm-software-management/rpm/blob/rpm-6.1.0-release/rpmio/rpmver.cc#L115-L127">RPM epoch, version and release comparison logic</a>
  */
 public class RpmVersion extends Version {
 
@@ -55,7 +58,7 @@ public class RpmVersion extends Version {
             """);
     private static final Pattern VERSION_SEGMENT_PATTERN = Pattern.compile("[a-zA-Z]+|[0-9]+|~|\\^");
 
-    private final int epoch;
+    private final long epoch;
     private final String version;
     private final @Nullable String release;
     private final String[] versionSegments;
@@ -78,9 +81,16 @@ public class RpmVersion extends Version {
                     """.formatted(versionStr));
         }
 
-        this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
-                .map(Integer::parseInt)
-                .orElse(0);
+        // https://github.com/rpm-software-management/rpm/blob/rpm-6.1.0-release/build/parsePreamble.cc#L935-L946
+        try {
+            this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
+                    .map(Integer::parseUnsignedInt)
+                    .map(Integer::toUnsignedLong)
+                    .orElse(0L);
+        } catch (NumberFormatException e) {
+            throw new InvalidVersionException(versionStr, "Epoch is too large", e);
+        }
+
         this.version = requireNonNull(versionMatcher.group("version"), "version must not be null");
         this.release = versionMatcher.group("release");
 
@@ -108,7 +118,7 @@ public class RpmVersion extends Version {
                 return 0;
             }
 
-            int comparisonResult = Integer.compare(this.epoch, otherVersion.epoch);
+            int comparisonResult = Long.compare(this.epoch, otherVersion.epoch);
             if (comparisonResult != 0) {
                 return comparisonResult;
             }
@@ -133,7 +143,16 @@ public class RpmVersion extends Version {
                 .formatted(this.getClass().getName(), other.getClass().getName()));
     }
 
-    public int epoch() {
+    @Override
+    public int hashCode() {
+        return Objects.hash(
+                scheme,
+                epoch,
+                comparableSegments(versionSegments),
+                release != null ? comparableSegments(releaseSegments) : null);
+    }
+
+    public long epoch() {
         return epoch;
     }
 
@@ -153,6 +172,16 @@ public class RpmVersion extends Version {
         }
 
         return segments.toArray(new String[0]);
+    }
+
+    // Comparison ignores leading zeros of numeric segments.
+    private static List<String> comparableSegments(String[] segments) {
+        final var result = new ArrayList<String>(segments.length);
+        for (final String segment : segments) {
+            result.add(isAsciiNumeric(segment) ? stripLeadingZeros(segment) : segment);
+        }
+
+        return result;
     }
 
     private static int rpmVerCmp(String[] segmentsA, String[] segmentsB) {

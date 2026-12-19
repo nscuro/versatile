@@ -19,11 +19,14 @@
 package io.github.nscuro.versatile.version;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
 
+import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.version.AbstractVersionTest.ComparisonExpectation;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class GoVersionTest {
 
@@ -65,6 +68,12 @@ class GoVersionTest {
         assertThat(version.patch()).isEqualTo("3");
         assertThat(version.prerelease()).isNull();
         assertThat(version.build()).isNull();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "v", "v1.", "v1.2.", "v1.2-3", "v1.2+3", "v1-2", "v1x", "v01", "v1.2.3-", "v1.2.3+"})
+    void constructorShouldThrowForInvalidVersion(String versionStr) {
+        assertThatExceptionOfType(InvalidVersionException.class).isThrownBy(() -> new GoVersion(versionStr));
     }
 
     @Test

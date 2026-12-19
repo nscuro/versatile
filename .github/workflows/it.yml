@@ -33,7 +33,7 @@ jobs:
     - name: Integration Test
       env:
         GITHUB_TOKEN: ${{ github.token }}
-      run: mvn -B test-compile failsafe:integration-test
+      run: mvn -B test-compile failsafe:integration-test failsafe:verify
     - name: Upload Integration Test Results
       if: always()
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # tag=v7.0.2

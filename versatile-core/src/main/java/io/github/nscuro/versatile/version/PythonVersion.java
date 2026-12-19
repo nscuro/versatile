@@ -28,6 +28,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -79,12 +80,12 @@ public class PythonVersion extends Version {
             (?:(?<epoch>[0-9]+)!)?\
             (?<release>[0-9]+(?:\\.[0-9]+)*)\
             (?<pre>[-_.]?(?<preType>a|alpha|b|beta|c|rc|pre|preview)[-_.]?(?<preNum>[0-9]+)?)?\
-            (?<post>-(?<postNum1>[0-9]+)|[-_.]?(?<postType>post|rev|r)[-_.]?(?<postNum2>[0-9]+))?\
+            (?<post>-(?<postNum1>[0-9]+)|[-_.]?(?<postType>post|rev|r)[-_.]?(?<postNum2>[0-9]+)?)?\
             (?<dev>[-_.]?dev[-_.]?(?<devNum>[0-9]+)?)?\
             (?:\\+(?<local>[a-zA-Z0-9]+(?:[-_.][a-zA-Z0-9]+)*))?\
             $""", Pattern.CASE_INSENSITIVE);
     private static final Pattern SEGMENT_SEPARATOR_PATTERN = Pattern.compile("\\.");
-    private static final Pattern LOCAL_NORMALIZE_PATTERN = Pattern.compile("[-_]");
+    private static final Pattern LOCAL_SEPARATOR_PATTERN = Pattern.compile("[-_.]");
 
     // CPython's default int_max_str_digits. Also caps the superlinear cost of parsing BigInteger.
     private static final int MAX_NUMBER_DIGITS = 4300;
@@ -165,6 +166,17 @@ public class PythonVersion extends Version {
         }
 
         return compareLocal(this.local, otherVersion.local);
+    }
+
+    @Override
+    public int hashCode() {
+        int releaseLength = release.size();
+        while (releaseLength > 0 && release.get(releaseLength - 1).signum() == 0) {
+            releaseLength--;
+        }
+
+        return Objects.hash(
+                scheme, epoch, release.subList(0, releaseLength), preRelease, postRelease, devRelease, local);
     }
 
     public BigInteger epoch() {
@@ -291,6 +303,7 @@ public class PythonVersion extends Version {
             return new BigInteger(postNum2);
         }
 
+        // https://packaging.python.org/en/latest/specifications/version-specifiers/#implicit-post-release-number
         return BigInteger.ZERO;
     }
 
@@ -307,9 +320,15 @@ public class PythonVersion extends Version {
             return null;
         }
 
-        return LOCAL_NORMALIZE_PATTERN
-                .matcher(localStr.toLowerCase(Locale.ROOT))
-                .replaceAll(".");
+        // https://packaging.python.org/en/latest/specifications/version-specifiers/#integer-normalization
+        final String[] segments = LOCAL_SEPARATOR_PATTERN.split(localStr.toLowerCase(Locale.ROOT));
+        for (int i = 0; i < segments.length; i++) {
+            if (isAsciiNumeric(segments[i])) {
+                segments[i] = new BigInteger(segments[i]).toString();
+            }
+        }
+
+        return String.join(".", segments);
     }
 
     private static int compareRelease(List<BigInteger> release1, List<BigInteger> release2) {

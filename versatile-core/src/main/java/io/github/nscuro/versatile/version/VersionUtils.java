@@ -62,4 +62,36 @@ final class VersionUtils {
 
         return true;
     }
+
+    static String stripLeadingZeros(String digits) {
+        int start = 0;
+        while (start < digits.length() && digits.charAt(start) == '0') {
+            start++;
+        }
+
+        return digits.substring(start);
+    }
+
+    // Compares digit strings without parsing them, because most schemes set no upper bound on their length.
+    static int compareNumeric(String a, String b) {
+        final String strippedA = stripLeadingZeros(a);
+        final String strippedB = stripLeadingZeros(b);
+
+        final int comparisonResult = Integer.compare(strippedA.length(), strippedB.length());
+        if (comparisonResult != 0) {
+            return comparisonResult;
+        }
+
+        return Integer.signum(strippedA.compareTo(strippedB));
+    }
+
+    // Folds like String#compareToIgnoreCase. String#toLowerCase differs, e.g. for 'ı'.
+    static String foldCase(String str) {
+        final var sb = new StringBuilder(str.length());
+        str.codePoints()
+                .map(codePoint -> Character.toLowerCase(Character.toUpperCase(codePoint)))
+                .forEach(sb::appendCodePoint);
+
+        return sb.toString();
+    }
 }

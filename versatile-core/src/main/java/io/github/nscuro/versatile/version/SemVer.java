@@ -24,7 +24,10 @@ import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * @since 0.26.0
@@ -95,6 +98,16 @@ final class SemVer implements Comparable<SemVer> {
         }
 
         return comparePrerelease(this.prerelease, other.prerelease);
+    }
+
+    @Override
+    public boolean equals(@Nullable Object other) {
+        return other instanceof final SemVer otherSemVer && compareTo(otherSemVer) == 0;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(major, minor, patch, Arrays.hashCode(prerelease));
     }
 
     private static long parseNumericField(String versionStr, int[] cursor) {

@@ -57,6 +57,12 @@ class ApkVersionTest extends AbstractVersionTest {
                 "1.0_pre, IS_LOWER_THAN, 1.0",
                 // Pre-release with numbers
                 "1.0_alpha1, IS_EQUAL_TO, 1.0_alpha1",
+                "1.0_rc01, IS_EQUAL_TO, 1.0_rc1",
+                "01.0, IS_EQUAL_TO, 1.0",
+                "008-r7, IS_LOWER_THAN, 00401-r0",
+                "06.03.09-r0, IS_HIGHER_THAN, 1-r0",
+                "1.0-r9999999999, IS_HIGHER_THAN, 1.0-r1",
+                "1.0-r01, IS_EQUAL_TO, 1.0-r1",
                 "1.0_alpha1, IS_LOWER_THAN, 1.0_alpha2",
                 "1.0_rc1, IS_LOWER_THAN, 1.0_rc2",
                 "1.0_rc2, IS_LOWER_THAN, 1.0",
@@ -96,8 +102,9 @@ class ApkVersionTest extends AbstractVersionTest {
                 "1.2.3_rc1-r0, IS_LOWER_THAN, 1.2.3-r0",
                 "1.2.3-r0, IS_LOWER_THAN, 1.2.4_alpha-r0",
                 "1.0_alpha~git123-r0, IS_LOWER_THAN, 1.0-r0",
+                // Leading zeros of the first component are ignored
+                "01, IS_EQUAL_TO, 001",
                 // Leading zeros (lexicographic comparison as per Gentoo spec)
-                "01, IS_HIGHER_THAN, 001",
                 "1.01, IS_HIGHER_THAN, 1.001",
                 // Edge cases
                 "0.0.0, IS_LOWER_THAN, 0.0.1",

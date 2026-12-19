@@ -19,12 +19,16 @@
 package io.github.nscuro.versatile.version;
 
 import static io.github.nscuro.versatile.version.KnownVersioningSchemes.SCHEME_DEBIAN;
+import static io.github.nscuro.versatile.version.VersionUtils.compareNumeric;
 import static io.github.nscuro.versatile.version.VersionUtils.isAsciiNumeric;
+import static io.github.nscuro.versatile.version.VersionUtils.stripLeadingZeros;
 import static java.util.Objects.requireNonNull;
 
 import io.github.nscuro.versatile.spi.InvalidVersionException;
 import io.github.nscuro.versatile.spi.Version;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -32,6 +36,7 @@ import java.util.regex.Pattern;
 
 /**
  * @see <a href="https://manpages.debian.org/stretch/dpkg-dev/deb-version.5.en.html">Debian version format and sorting algorithm</a>
+ * @see <a href="https://github.com/guillemj/dpkg/blob/1.23.12/lib/dpkg/version.c#L66-L155">dpkg implementation</a>
  * @see <a href="https://github.com/romlok/python-debian/blob/be7a55c8415da239fb408ca4d22d5d3a52fbede1/lib/debian/debian_support.py#L177-L258">python-debian implementation</a>
  */
 public class DebianVersion extends Version {
@@ -68,9 +73,15 @@ public class DebianVersion extends Version {
                     """.formatted(versionStr));
         }
 
-        this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
-                .map(Integer::parseInt)
-                .orElse(0);
+        // https://github.com/guillemj/dpkg/blob/1.23.12/lib/dpkg/parsehelp.c#L281-L282
+        try {
+            this.epoch = Optional.ofNullable(versionMatcher.group("epoch"))
+                    .map(Integer::parseInt)
+                    .orElse(0);
+        } catch (NumberFormatException e) {
+            throw new InvalidVersionException(versionStr, "Epoch is too large", e);
+        }
+
         this.upstreamVersion =
                 requireNonNull(versionMatcher.group("upstreamVersion"), "upstreamVersion must not be null");
         this.debianRevision =
@@ -113,6 +124,12 @@ public class DebianVersion extends Version {
                 .formatted(this.getClass().getName(), other.getClass().getName()));
     }
 
+    @Override
+    public int hashCode() {
+        return Objects.hash(
+                scheme, epoch, comparableSegments(upstreamVersionSegments), comparableSegments(debianRevisionSegments));
+    }
+
     public int epoch() {
         return epoch;
     }
@@ -135,6 +152,19 @@ public class DebianVersion extends Version {
         return segments.toArray(new String[0]);
     }
 
+    // Comparison ignores leading zeros, and pads the shorter part with a zero segment.
+    private static List<String> comparableSegments(String[] segments) {
+        final var result = new ArrayList<String>(segments.length);
+        for (final String segment : segments) {
+            result.add(isAsciiNumeric(segment) ? stripLeadingZeros(segment) : segment);
+        }
+        while (!result.isEmpty() && result.getLast().isEmpty()) {
+            result.removeLast();
+        }
+
+        return result;
+    }
+
     private static int compareVersionPart(String[] segmentsA, String[] segmentsB) {
         final int max = Math.max(segmentsA.length, segmentsB.length);
 
@@ -155,28 +185,6 @@ public class DebianVersion extends Version {
         }
 
         return 0;
-    }
-
-    // Compares digit strings without parsing them, because Debian sets no upper bound on their length.
-    private static int compareNumeric(final String a, final String b) {
-        final String strippedA = stripLeadingZeros(a);
-        final String strippedB = stripLeadingZeros(b);
-
-        final int comparisonResult = Integer.compare(strippedA.length(), strippedB.length());
-        if (comparisonResult != 0) {
-            return comparisonResult;
-        }
-
-        return Integer.signum(strippedA.compareTo(strippedB));
-    }
-
-    private static String stripLeadingZeros(final String digits) {
-        int start = 0;
-        while (start < digits.length() && digits.charAt(start) == '0') {
-            start++;
-        }
-
-        return digits.substring(start);
     }
 
     private static int compareString(final String versionPartA, final String versionPartB) {
